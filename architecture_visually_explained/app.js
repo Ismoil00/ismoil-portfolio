@@ -3,7 +3,7 @@
   "use strict";
 
   const A = window.ARCH;
-  const CHECKED_ON = "2026-11-16";
+  const CHECKED_ON = "2026-11-22";
   const NS = "http://www.w3.org/2000/svg";
   const main = document.getElementById("view");
   const state = { view: null, api: {}, cleanups: [] };
@@ -224,7 +224,7 @@
 
     root.append(
       viewHead("1 · The whole system",
-        "Two Next.js apps face the browsers; one FastAPI backend owns every piece of data and is the only part that talks to PostgreSQL, file storage and Claude. Click a box or an arrow, or play a journey."),
+        "Two Next.js apps face the browsers; one FastAPI backend owns every piece of data and is the only part that talks to PostgreSQL, file storage, Claude and Groq. All three run on Vercel, deployed by GitHub Actions. Click a box or an arrow, or play a journey."),
       h("div", { class: "card canvas-card" }, traceBar, h("div", { class: "scroll-x" }, svg), legend),
       section("The connections", "Every arrow on the map, numbered. Hover to find it, click for the details.", connList),
       section("At a glance", null,
@@ -437,7 +437,7 @@
     const endCard = (label, text) => h("div", { class: "layer", style: { "--c": "var(--faint)", cursor: "default" } },
       h("span", { class: "num", text: "↓" }), h("div", {}, h("h3", { text: label }), h("p", { class: "hint", text })));
 
-    const pipeline = h("div", { class: "pipeline" }, endCard("A request arrives", "From the public site's server (Server Components, Server Actions) or from the admin panel (forwarded browser calls and server calls)."));
+    const pipeline = h("div", { class: "pipeline" }, endCard("A request arrives", "From the public site's server (Server Components, Server Actions, the /api/track and /api/chat routes) or from the admin panel (forwarded browser calls and server calls); in production also Vercel Cron (the daily cleanup)."));
     B.layers.forEach((L, i) => {
       pipeline.append(connector());
       const el = h("div", { class: "layer", style: { "--c": cssVar(L.color), "--layer-c": cssVar(L.color) } },
@@ -453,7 +453,7 @@
       layerEls.set(L.id, el);
       pipeline.append(el);
     });
-    pipeline.append(connector(), endCard("Outside the backend", "PostgreSQL (schema work) · file storage (disk or S3) · Claude API. The answer travels back up as JSON."));
+    pipeline.append(connector(), endCard("Outside the backend", "PostgreSQL (schema work; Neon in production) · file storage (disk, Vercel Blob or S3) · Claude API · Groq. The answer travels back up as JSON, or as an NDJSON stream for the AI assistant."));
 
     const side = h("div", { class: "side-stack" }, B.side.map((group) =>
       h("div", { class: "card side-card" }, h("h3", { text: group.title }),
@@ -545,7 +545,7 @@
 
     root.append(
       viewHead("3 · The two frontends",
-        "Both are Next.js 16 apps that render on the server. The public site only reads; the admin panel edits. Neither stores data: the backend does."),
+        "Both are Next.js 16 apps that render on the server. The public site reads (and sends the contact form, page views and questions to the AI assistant); the admin panel edits. Neither stores data: the backend does."),
       apps);
 
     for (const app of F.apps) {
@@ -590,7 +590,7 @@
     const D = A.database;
     const CARD_W = 210;
     const CARD_H = 48;
-    const MAP = { w: 1800, h: 1110 };
+    const MAP = { w: 1800, h: 1230 };
     const kindOf = (onDelete) => ({ CASCADE: "cascade", RESTRICT: "restrict", "SET NULL": "setnull" })[onDelete] || "restrict";
 
     const tables = new Map();

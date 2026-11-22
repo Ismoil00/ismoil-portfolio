@@ -2,7 +2,7 @@
 
 Plan and decisions: [`docs/PLAN.md`](docs/PLAN.md). Resume from the first unchecked item.
 
-_Last updated: 2026-11-16 (testimonial role from a field or technology, Positions removed; roadmap.sh selectors imported; Selectors tooltip, scrollbar and hydration fixes) — backend: 354 tests passing + ruff clean; admin and public: tsc + eslint clean; E2E: 42 passing_
+_Last updated: 2026-11-22 (AI assistant on Groq's free tier with Top questions, quota card and chat hand-off; cookie consent and visit statistics; 404 page; live on Vercel since 2026-11-19) — backend: 556 tests passing + ruff clean; admin and public: tsc + eslint clean; E2E: 80 passing; architecture-site tests run on their own (`tests_architecture`)_
 
 ## Phases
 
@@ -46,7 +46,7 @@ _Last updated: 2026-11-16 (testimonial role from a field or technology, Position
   - Pre-commit audit: the 355 files to commit hold no secrets (real `.env` / `.dev-credentials` values and key patterns checked); every `.env`, credentials, cache, build, report and upload folder is ignored. Removed: pip and npm install logs, 5 create-next-app SVGs, unused `Tag.tsx` and `lib/urls.ts` in the public site. Added: root `README.md`, `.gitattributes`. All npm and Python dependencies are in use. Checks after: 303 backend tests + ruff, tsc + eslint on both apps, E2E 37/37.
 
 - [x] **14. Architecture site** (2026-11-16) — `architecture_visually_explained/`: plain HTML/CSS/JS, opens from disk (or `architecture` in launch.json, port 3005). Views: system map (clickable boxes/arrows, animated journeys), backend layers + feature matrix + error codes, both frontends (request path, every page → backend calls), database (entity / all-tables map, focus view per table, delete behaviour, CHECK rules, other objects, conventions), step-by-step sequence diagrams, search.
-  - Database facts are generated from the models: `backend/scripts/export_architecture_db.py` → `data/db-schema.generated.js`; `tests/unit/test_architecture_db.py` fails when the models change and the file isn't regenerated. Meaning, layout and the other views are hand-written in `data/*.js`.
+  - Database facts are generated from the models: `backend/scripts/export_architecture_db.py` → `data/db-schema.generated.js`; `test_architecture_db.py` fails when the models change and the file isn't regenerated (since 2026-11-17 it lives in `backend/tests_architecture/` and runs on its own, apart from the app's tests). Meaning, layout and the other views are hand-written in `data/*.js`.
   - Checked in the browser: every view, clicks, journeys, focus view, search, light/dark, phone width (no sideways scroll), no console errors.
   - Tab icon (`favicon.svg`, also the header logo) and an icon per view in the header; below 1180 px the view links get their own row, on phones only icons + the current view's name.
   - Found while mapping: `GET /public/experience/summary` and the public site's `getExperienceSummary` were unused (the hero gets the same roles and months from `/public/profile` stats). Removed from both sides (route, service method, schemas, TS type, endpoint key); `test_there_is_no_separate_experience_summary` checks it stays gone.
@@ -65,21 +65,59 @@ _Last updated: 2026-11-16 (testimonial role from a field or technology, Position
   - Fixes on the Selectors page: the in-use delete tooltip opens to the left (no longer cut off), `scrollbar-gutter: stable` (no sideways jump between long and short lists), dnd-kit hydration mismatch (stable `id` on `DndContext`).
   - E2E: `testimonial-role.spec.ts`. Architecture site: data regenerated, positions removed, new CHECK rule, counts, commands.
 
+- [x] **18. Admin polish** (2026-11-17/18)
+  - Admins sign in with a **username** instead of an email (lowercase, 3–32 letters, digits, dots, hyphens, underscores; migration `cabc4de0774f`). Settings has a Username card; the CLI takes `--username`.
+  - Project descriptions and testimonial quotes became **rich text** like the job descriptions (migrations `3f102cca93cc`, `99b59344f6a3`).
+  - **One English name per selector item** (development fields, instruments, institutes, product types): unique, ignoring letter case, kept by the database too (migration `b3d5141bfcfd` merged the seed's duplicate "Game development").
+  - Date fields: months typed in several formats, a calendar that zooms out to years, testimonial dates with days, no future dates. Selectors page: search by any name, sort by name, the delete tooltip lists what uses an item. Project cards: cover buttons open the media, the rest of the card opens the project.
+  - E2E: `date-fields.spec.ts`, `selectors-page.spec.ts`, `project-media.spec.ts`.
+
+- [x] **19. Docker, CI/CD and production** (2026-11-17 → 19; live since 2026-11-19)
+  - **Docker** (local and CI checks only, Vercel doesn't run images): a Dockerfile per app and the root `docker-compose.yml` (PostgreSQL, migrations, backend, public site, admin); settings in the root `.env` (`.env.example`).
+  - **GitHub Actions**: `.github/workflows/pipeline.yml` runs a lane per changed app on pull requests and pushes to `main`: backend lint + tests + `alembic check`, both sites lint + types + build, Docker images, E2E. On `main` it then migrates Neon (`DATABASE_URL_UNPOOLED` secret) and deploys backend → public site + admin through `deploy-vercel.yml` (`vercel pull` → `vercel build` → `vercel deploy --prebuilt`). Vercel's own Git deploys are off (`vercel.json`), so only checked code reaches production. "Run workflow" redeploys everything (needed after changing Vercel environment variables).
+  - **Vercel**: projects `ismoil-portfolio` (public site), `ismoil-portfolio-backend-api` (FastAPI as a Python function, region iad1, installed with uv) and `ismoil-portfolio-cms` (admin). **Neon** PostgreSQL through the Vercel integration (pooled `DATABASE_URL` for the app, `DATABASE_URL_UNPOOLED` for migrations). **Vercel Blob** for uploads (`STORAGE_BACKEND=blob`); files over Vercel's 4.5 MB request limit go from the browser straight to Blob (admin `/blob/upload` + backend `/admin/media/direct/authorize` and `/admin/media/direct`). `python -m app.cli copy-media` copied the local uploads once.
+  - Visitor IPs on Vercel: the public site's server passes them as `X-Visitor-IP` with the shared `INTERNAL_API_TOKEN`; the backend reads `x-real-ip` for everything else. The daily cleanup runs as a Vercel Cron (`/api/v1/internal/cleanup`, 03:00, `CRON_SECRET`).
+  - `app/api/public` was renamed `public_api`: Vercel leaves folders named `public` out of Python functions (`test_no_code_folder_is_named_public` guards it).
+
+- [x] **20. Cookie consent and visit statistics** (2026-11-20)
+  - A banner on the first visit (Customize · Reject · Accept all) and a settings panel (necessary always on; analytics; preferences). The choice is the `consent` cookie (`v1:a{0|1}p{0|1}`, 6 months). The theme is remembered only with "preferences"; the anonymous visitor id (`vid`, 1 year) only with "analytics". The footer has "Cookie settings" and "Cookie policy"; the policy page `/[locale]/cookies` lists every cookie and storage item.
+  - Self-hosted statistics, no outside service: the browser reports page views and résumé downloads to the site's `/api/track`, which adds the country (Vercel header) and browser name and posts to `POST /public/events`. Table `visit_events` (migration `5d2e8f1a9c3b`): no IP or name, bots skipped, at most 120 events per IP per hour, kept about a year. Admin **Analytics** page: totals, views per day, top pages, referrers, countries, languages, devices, for 7 / 30 / 90 days or a year.
+  - E2E: `consent.spec.ts`; fixtures preset the consent cookie for every other test.
+
+- [x] **21. Footer, 404 page, cookie panel** (2026-11-20/21)
+  - The footer sits at the bottom of short pages too (the cookie page) and is the same height everywhere.
+  - Custom 404 page in the site's style, both themes, links to the main sections; every unknown address (also without a language, and unknown project slugs) answers with status 404 (catch-all `[locale]/[...rest]`).
+  - The cookie settings panel closes on a click outside it (nothing saved); the banner stays put while another panel locks the page's scrolling.
+  - E2E: `not-found.spec.ts`, more in `consent.spec.ts`.
+
+- [x] **22. AI assistant** (2026-11-20 → 22) — a chat on the public site that answers visitors' questions about the portfolio, on **Groq's free tier** (no paid services). Plan: `C:\Users\admin\.claude\plans\curried-tickling-sifakis.md`.
+  - **Backend**: `POST /public/chat` streams NDJSON lines. Models: `openai/gpt-oss-120b`, then `qwen/qwen3.8-27b`, then `openai/gpt-oss-20b` (`app/repositories/chat_model.py`). The prompt is fixed rules + the site's public content in English (`app/services/chat_prompt.py`, the same for every visitor so Groq can cache it), then the last 3 exchanges and the question. Off until `GROQ_API_KEY` is set **and** it's switched on in Settings.
+  - **Limits** (`app/services/chat.py`, settings `CHAT_*`): per visitor 6 questions / 10 min and 20 / day (counted per chat cookie and per IP), 40 / day per network (IPv4 /24, IPv6 /64), 12 questions per conversation, 500 characters per question. A free-quota guard keeps each model below Groq's limits (day, hour slice, minute, counted like Groq does) and hands over to the next model; a model Groq refuses rests, a failed connection only moves on. Refusals: `503 chat_off`, `429 chat_limit` / `chat_busy`, `400 chat_turns`.
+  - **Storage**: table `chat_usage` (keyed hashes of the chat cookie, IP and network, model, tokens; no text; 2 days) and `chat_questions` (only with analytics consent; emails, phones and links masked; 90 days) — migration `7c41b9e2d6a8`, which also added `admin_settings.assistant_enabled` and `contact_messages.source`.
+  - **Public site**: the "✦ Ask AI" button is there from the start (above the cookie banner where they'd meet; the banner steps aside while the chat is open), a panel on larger screens and full screen on phones, suggested questions, answers written as they come with links to the site's pages, Stop / New chat / Try again, the conversation kept in the tab (sessionStorage). `/api/chat` adds Vercel BotID (free, on Vercel only), the visitor's IP, the `chat` cookie and the analytics consent. "Send this chat to Ismoil" fills the contact form (questions in full, answers shortened, within 2,000 characters).
+  - **Admin**: Settings → AI assistant (on/off, ready once the key is set); Analytics → **Top questions** and **Groq free quota** (per model: requests and tokens in the last 24 h, hour and minute, used and left); Messages show **From chat**.
+  - Tests: `tests/unit/test_chat_service.py`, `test_chat_model.py`, `tests/integration_api/test_chat_api.py`; E2E `chat.spec.ts` with a stand-in model (`e2e/scripts/fake_chat_model.py`, Groq is never called).
+
+- [x] **23. Docs refresh** (2026-11-22) — PROGRESS, the READMEs, `docs/PLAN.md` and the architecture site brought up to date with everything above; the architecture-site tests run on their own.
+
 ## Next steps
 
-1. The user creates their own admin (`cd backend && .venv/Scripts/python -m app.cli create-admin`), then removes the temporary one (`python -m app.cli delete-admin --email dev-admin@example.com`) and `.dev-credentials` (repo root).
-2. Fill in the gaps flagged "Missing …" in the admin lists: traffic for the 3 projects, diploma image + verify link.
-3. Optional, paid: set `ANTHROPIC_API_KEY` in `backend/.env` and pick Claude in the admin's Settings. Until then, use Google Translate (free) or Manual there.
-4. Later: Docker; deployment behind a reverse proxy that sets X-Forwarded-For (see docs/PLAN.md); run `python -m app.cli cleanup` on a schedule there.
+1. Production: after the next deploy, switch the assistant on in the admin's **Settings → AI assistant** (it starts off). Keep `INTERNAL_API_TOKEN` set on both the backend and public projects (the per-visitor limits need it). Optional, free: a Vercel Firewall rate-limit rule for `/api/chat` on the public project.
+2. Fill any gaps still flagged "Missing …" in the admin lists (project traffic, diploma image + verify link).
+3. Review the Russian and Tajik wording of the assistant; Tajik answers from the free models are weaker than English and Russian.
+4. Watch Vercel Blob's free limits (1 GB stored, 10 GB downloads a month); move to Cloudflare R2 when they get close.
+5. The Translate button stays on Google Translate or Manual: Claude needs a paid `ANTHROPIC_API_KEY`.
 
 ## Notes for resuming
 
-- Setup and commands per project: [`backend/README.md`](backend/README.md), [`frontends/public/README.md`](frontends/public/README.md), [`frontends/cms-admin/README.md`](frontends/cms-admin/README.md), [`e2e/README.md`](e2e/README.md). Keep `docs/PLAN.md` and the architecture site (`architecture_visually_explained/`, see its README) in line with the code when something changes.
+- Setup and commands per project: [`backend/README.md`](backend/README.md), [`frontends/public/README.md`](frontends/public/README.md), [`frontends/cms-admin/README.md`](frontends/cms-admin/README.md), [`e2e/README.md`](e2e/README.md). The developer docs (this file, the READMEs, `docs/PLAN.md`) and the architecture site (`architecture_visually_explained/`) are refreshed at the end of a piece of work, on request — not with every change.
 - Backend packages: Always install with `-c requirements.lock` (exact versions; a server install from `requirements.txt` gets no test tools). `tests/unit/test_requirements.py` guards the lock.
-- Run things: `.claude/launch.json` has `public` (3000), `admin` (3001), `backend` (8000).
+- Run things: `.claude/launch.json` has `public` (3000), `admin` (3001), `backend` (8000), `public-prod` (3002) and `architecture` (3005).
   Backend tests: `cd backend && .venv/Scripts/python -m pytest` (unit + integration_api; the latter needs the databases).
+  Architecture-site tests, on their own: `cd backend && .venv/Scripts/python -m pytest tests_architecture`.
   End-to-end: `cd e2e && npm test` (starts its own backend + production builds on 8100/3100/3101).
   Admin checks: `cd frontends/cms-admin && npx tsc --noEmit && npx eslint src`.
+- Deploys happen only from `main` (push or "Run workflow"); pushing another branch runs nothing. Merging changes under an app's folder (READMEs included) redeploys that app.
 - Public checks: `cd frontends/public && npx tsc --noEmit && npx eslint src` (needs the backend running to render).
 - Line endings: `.gitattributes` (`* text=auto eol=lf`) stores every text file with LF; the working copy may still hold CRLF files from earlier Windows edits, which git converts on commit.
 

@@ -1,8 +1,8 @@
 # Admin panel
 
 Next.js 16 app for editing the portfolio: Hero, About, Contacts (with Other links and messages), Tech stack,
-Experience, Projects, Testimonials, Certificates, the Selectors lists, and its own Settings. It stores nothing itself: every change goes
-to the backend. Plan and decisions: [`docs/PLAN.md`](../../docs/PLAN.md).
+Experience, Projects, Testimonials, Certificates, the Selectors lists, the site's Analytics, and its own Settings. It
+stores nothing itself: every change goes to the backend. Plan and decisions: [`docs/PLAN.md`](../../docs/PLAN.md).
 
 Commands below run in PowerShell from the `frontends/cms-admin/` folder.
 
@@ -18,6 +18,7 @@ Commands below run in PowerShell from the `frontends/cms-admin/` folder.
 | --- | --- | --- |
 | `API_URL` | Backend address, without `/api/v1` | `http://localhost:8000` |
 | `NEXT_PUBLIC_SITE_URL` | The public site, for the "View site" link | `http://localhost:3000` |
+| `NEXT_PUBLIC_DIRECT_UPLOADS`, `BLOB_READ_WRITE_TOKEN` | Production only (Vercel Blob): big files go from the browser straight to Blob, since a request to Vercel can't exceed 4.5 MB | unset |
 
 ## Run
 
@@ -35,6 +36,9 @@ Commands below run in PowerShell from the `frontends/cms-admin/` folder.
 - **Browser → backend:** `/api/*` and `/media/*` are forwarded from this app's own address (`next.config.ts`
   rewrites), so the session cookie stays first-party and no CORS is needed.
 - **Forms:** `src/api/client.ts` (axios) adds the `X-CSRF-Token` header to every write; a 401 opens the login page.
+- **Big uploads on Vercel:** with `NEXT_PUBLIC_DIRECT_UPLOADS=true` the browser asks `/blob/upload`
+  (`src/app/blob/upload/route.ts`) for a short-lived token, which the backend authorizes, uploads the file straight to
+  Vercel Blob, then registers it with the backend (`src/api/media.api.ts`).
 - **Server components:** `src/api/server.ts` calls the backend directly and passes the visitor's cookies along.
 - **Without a session cookie** `src/proxy.ts` sends every page to `/login`; whether a session is still valid is
   decided by the backend.
@@ -44,11 +48,13 @@ Commands below run in PowerShell from the `frontends/cms-admin/` folder.
 
 | Path | Edits |
 | --- | --- |
-| `/login` | Sign in (the account is created with `python -m app.cli create-admin`) |
+| `/login` | Sign in with the username and password (created with `python -m app.cli create-admin`) |
 | `/hero`, `/about`, `/contacts`, `/tech-stack` | One section each (`/` opens `/hero`) |
 | `/experience`, `/projects`, `/testimonials`, `/certificates` | A list, plus `/new` and `/[id]` editors |
 | `/selectors` | The reusable lists: development fields, instruments, technologies, companies, institutes, product types, link platforms |
-| `/settings` | The panel itself (bottom of the sidebar): the translator next to every EN / RU / TG field (Google Translate · Manual · Claude once its key is set) and changing the password |
+| `/contacts` | Also the messages from the contact form; those sent from the AI assistant are marked **From chat** |
+| `/analytics` | The site's visit statistics for 7 / 30 / 90 days or a year, the AI assistant's **Top questions** and its **Groq free quota** (per model: used and left over the last 24 hours, hour and minute) |
+| `/settings` | The panel itself (bottom of the sidebar): the translator next to every EN / RU / TG field (Google Translate · Manual · Claude once its key is set), the AI assistant on/off (once `GROQ_API_KEY` is set), and changing the username and password |
 
 ## Folders
 

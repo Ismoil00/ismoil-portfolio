@@ -269,7 +269,7 @@ window.ARCH.dbSchema = {
    "name": "admin_settings",
    "model": "AdminSettings",
    "module": "app/models/settings.py",
-   "doc": "How the admin panel helps you: which translator fills Russian and Tajik from English.",
+   "doc": "How the admin panel helps you (which translator fills Russian and Tajik from English) and whether the public site shows the AI assistant.",
    "columns": [
     {
      "name": "id",
@@ -288,6 +288,16 @@ window.ARCH.dbSchema = {
      "pk": false,
      "unique": false,
      "default": "manual",
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "assistant_enabled",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": "false",
      "onUpdate": null,
      "fk": null
     },
@@ -333,8 +343,8 @@ window.ARCH.dbSchema = {
    "doc": "",
    "columns": [
     {
-     "name": "email",
-     "type": "VARCHAR(254)",
+     "name": "username",
+     "type": "VARCHAR(32)",
      "nullable": false,
      "pk": false,
      "unique": true,
@@ -387,9 +397,9 @@ window.ARCH.dbSchema = {
    "checks": [],
    "uniques": [
     {
-     "name": "uq_admin_users_email",
+     "name": "uq_admin_users_username",
      "columns": [
-      "email"
+      "username"
      ]
     }
    ],
@@ -689,6 +699,212 @@ window.ARCH.dbSchema = {
    ]
   },
   {
+   "name": "chat_questions",
+   "model": "ChatQuestion",
+   "module": "app/models/chat.py",
+   "doc": "",
+   "columns": [
+    {
+     "name": "question",
+     "type": "VARCHAR(500)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "normalized",
+     "type": "VARCHAR(500)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "locale",
+     "type": "VARCHAR(8)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "created_at",
+     "type": "TIMESTAMP WITH TIME ZONE",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": "now()",
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "unique": false,
+     "default": "uuid4() in Python",
+     "onUpdate": null,
+     "fk": null
+    }
+   ],
+   "foreignKeys": [],
+   "checks": [],
+   "uniques": [],
+   "indexes": [
+    {
+     "name": "ix_chat_questions_created_at",
+     "columns": [
+      "created_at"
+     ],
+     "unique": false,
+     "where": null
+    },
+    {
+     "name": "ix_chat_questions_normalized",
+     "columns": [
+      "normalized"
+     ],
+     "unique": false,
+     "where": null
+    }
+   ]
+  },
+  {
+   "name": "chat_usage",
+   "model": "ChatUsage",
+   "module": "app/models/chat.py",
+   "doc": "",
+   "columns": [
+    {
+     "name": "session_hash",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "ip_hash",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "net_hash",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "model",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "tokens",
+     "type": "INTEGER",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": "0",
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "created_at",
+     "type": "TIMESTAMP WITH TIME ZONE",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": "now()",
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "unique": false,
+     "default": "uuid4() in Python",
+     "onUpdate": null,
+     "fk": null
+    }
+   ],
+   "foreignKeys": [],
+   "checks": [],
+   "uniques": [],
+   "indexes": [
+    {
+     "name": "ix_chat_usage_created_at",
+     "columns": [
+      "created_at"
+     ],
+     "unique": false,
+     "where": null
+    },
+    {
+     "name": "ix_chat_usage_ip_time",
+     "columns": [
+      "ip_hash",
+      "created_at"
+     ],
+     "unique": false,
+     "where": null
+    },
+    {
+     "name": "ix_chat_usage_model_time",
+     "columns": [
+      "model",
+      "created_at"
+     ],
+     "unique": false,
+     "where": null
+    },
+    {
+     "name": "ix_chat_usage_net_time",
+     "columns": [
+      "net_hash",
+      "created_at"
+     ],
+     "unique": false,
+     "where": null
+    },
+    {
+     "name": "ix_chat_usage_session_time",
+     "columns": [
+      "session_hash",
+      "created_at"
+     ],
+     "unique": false,
+     "where": null
+    }
+   ]
+  },
+  {
    "name": "companies",
    "model": "Company",
    "module": "app/models/selectors.py",
@@ -836,6 +1052,16 @@ window.ARCH.dbSchema = {
      "fk": null
     },
     {
+     "name": "source",
+     "type": "VARCHAR(8)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": "form",
+     "onUpdate": null,
+     "fk": null
+    },
+    {
      "name": "ip_hash",
      "type": "VARCHAR(64)",
      "nullable": false,
@@ -867,7 +1093,12 @@ window.ARCH.dbSchema = {
     }
    ],
    "foreignKeys": [],
-   "checks": [],
+   "checks": [
+    {
+     "name": "ck_contact_messages_source",
+     "sql": "source IN ('form', 'chat')"
+    }
+   ],
    "uniques": [],
    "indexes": [
     {
@@ -1066,7 +1297,14 @@ window.ARCH.dbSchema = {
    "foreignKeys": [],
    "checks": [],
    "uniques": [],
-   "indexes": []
+   "indexes": [
+    {
+     "name": "uq_development_fields_name_en",
+     "columns": [],
+     "unique": true,
+     "where": null
+    }
+   ]
   },
   {
    "name": "experience_fields",
@@ -1770,7 +2008,14 @@ window.ARCH.dbSchema = {
      ]
     }
    ],
-   "indexes": []
+   "indexes": [
+    {
+     "name": "uq_institutes_name_en",
+     "columns": [],
+     "unique": true,
+     "where": null
+    }
+   ]
   },
   {
    "name": "instruments",
@@ -1862,7 +2107,14 @@ window.ARCH.dbSchema = {
    "foreignKeys": [],
    "checks": [],
    "uniques": [],
-   "indexes": []
+   "indexes": [
+    {
+     "name": "uq_instruments_name_en",
+     "columns": [],
+     "unique": true,
+     "where": null
+    }
+   ]
   },
   {
    "name": "link_platforms",
@@ -2322,7 +2574,14 @@ window.ARCH.dbSchema = {
    "foreignKeys": [],
    "checks": [],
    "uniques": [],
-   "indexes": []
+   "indexes": [
+    {
+     "name": "uq_product_types_name_en",
+     "columns": [],
+     "unique": true,
+     "where": null
+    }
+   ]
   },
   {
    "name": "project_media",
@@ -3396,6 +3655,145 @@ window.ARCH.dbSchema = {
      "name": "ix_testimonials_tech_stack_id",
      "columns": [
       "tech_stack_id"
+     ],
+     "unique": false,
+     "where": null
+    }
+   ]
+  },
+  {
+   "name": "visit_events",
+   "model": "VisitEvent",
+   "module": "app/models/analytics.py",
+   "doc": "",
+   "columns": [
+    {
+     "name": "kind",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "path",
+     "type": "VARCHAR(300)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "locale",
+     "type": "VARCHAR(8)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "device",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "country",
+     "type": "VARCHAR(2)",
+     "nullable": true,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "referrer_host",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "visitor_id",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "ip_hash",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": null,
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "created_at",
+     "type": "TIMESTAMP WITH TIME ZONE",
+     "nullable": false,
+     "pk": false,
+     "unique": false,
+     "default": "now()",
+     "onUpdate": null,
+     "fk": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "unique": false,
+     "default": "uuid4() in Python",
+     "onUpdate": null,
+     "fk": null
+    }
+   ],
+   "foreignKeys": [],
+   "checks": [
+    {
+     "name": "ck_visit_events_device",
+     "sql": "device IN ('mobile', 'tablet', 'desktop')"
+    },
+    {
+     "name": "ck_visit_events_kind",
+     "sql": "kind IN ('page_view', 'resume_download')"
+    }
+   ],
+   "uniques": [],
+   "indexes": [
+    {
+     "name": "ix_visit_events_created_at",
+     "columns": [
+      "created_at"
+     ],
+     "unique": false,
+     "where": null
+    },
+    {
+     "name": "ix_visit_events_ip_time",
+     "columns": [
+      "ip_hash",
+      "created_at"
      ],
      "unique": false,
      "where": null
